@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+  ADMIN
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  role       Role
+  department String?
+  createdAt  DateTime @default(now())
+
+  // Relations
+  studentProfile       StudentProfile?
+  achievements         Achievement[]            @relation("StudentAchievements") // as Student
+  verifiedAchievements Achievement[]            @relation("FacultyVerifier") // as Faculty
+  verificationLogs     FacultyVerificationLog[] // as Faculty logs
+  mentorshipAsMentee   MentorshipRequest[]      @relation("Mentee")
+  mentorshipAsMentor   MentorshipRequest[]      @relation("Mentor")
+  connectionsAs1       Connection[]             @relation("Conn1")
+  connectionsAs2       Connection[]             @relation("Conn2")
+  portfolios           DigitalPortfolio[]
+}
+
+model StudentProfile {
+  id          Int     @id @default(autoincrement())
+  userId      Int     @unique
+  rollNumber  String?
+  program     String?
+  yearOfStudy Int?
+  skills      Json?
+  interests   Json?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Achievement {
+  id          Int       @id @default(autoincrement())
+  studentId   Int
+  title       String
+  description String?
+  domain      String
+  category    String?
+  date        DateTime?
+  proofUrl    String?
+  status      String    @default("PENDING")
+  verifiedBy  Int?
+  verifiedAt  DateTime?
+
+  // Relations
+  student  User                     @relation("StudentAchievements", fields: [studentId], references: [id])
+  verifier User?                    @relation("FacultyVerifier", fields: [verifiedBy], references: [id])
+  logs     FacultyVerificationLog[]
+}
+
+model FacultyVerificationLog {
+  id            Int      @id @default(autoincrement())
+  achievementId Int
+  facultyId     Int
+  action        String
+  comments      String?
+  timestamp     DateTime @default(now())
+
+  // Relations
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+  faculty     User        @relation(fields: [facultyId], references: [id])
+}
+
+model MentorshipRequest {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  mentorId  Int
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+
+  // Relations
+  mentee User @relation("Mentee", fields: [studentId], references: [id])
+  mentor User @relation("Mentor", fields: [mentorId], references: [id])
+}
+
+model Connection {
+  id         Int    @id @default(autoincrement())
+  student1Id Int
+  student2Id Int
+  status     String @default("PENDING")
+
+  // Relations
+  student1 User @relation("Conn1", fields: [student1Id], references: [id])
+  student2 User @relation("Conn2", fields: [student2Id], references: [id])
+}
+
+model DigitalPortfolio {
+  id          Int      @id @default(autoincrement())
+  studentId   Int
+  filePath    String
+  generatedAt DateTime @default(now())
+
+  student User @relation(fields: [studentId], references: [id])
+}
