@@ -8,6 +8,8 @@ import { achievementsRouter } from "./routes/achievements";
 import { profileRouter } from "./routes/profile";
 import { portfolioRouter } from "./routes/portfolio";
 import { adminRouter } from "./routes/admin";
+import { projectRouter } from "./routes/project";
+import { feedbackRouter } from "./routes/feedback";
 
 dotenv.config();
 
@@ -24,6 +26,8 @@ app.use("/api/achievements", achievementsRouter);
 app.use("/api/profile", profileRouter);
 app.use("/api/portfolio", portfolioRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/projects", projectRouter);
+app.use("/api/feedbacks", feedbackRouter); // 👈 pluralized
 
 // Health
 app.get("/api/health", (_, res) => res.json({ ok: true, ts: new Date() }));

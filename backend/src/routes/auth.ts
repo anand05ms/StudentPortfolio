@@ -1,67 +1,69 @@
-// src/routes/auth.ts
 import { Router } from "express";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import { prisma } from "../prisma";
+import { authenticate, requireRole } from "../middleware/auth";
+import { login, register } from "../controllers/authController";
 
 const router = Router();
-const SALT_ROUNDS = 10;
 
-function signToken(payload: object) {
-  return jwt.sign(payload, process.env.JWT_SECRET || "dev-secret", { expiresIn: "7d" });
-}
+// Auth routes
+router.post("/register", register);
+router.post("/login", login);
 
 /**
- * Register
- * POST /api/auth/register
- * body: { name, email, password, role }
+ * GET /api/admin/users
+ * Admin only - list all users
  */
-router.post("/register", async (req, res) => {
-  const { name, email, password, role, department } = req.body;
-  if (!email || !password || !name || !role) return res.status(400).json({ error: "missing fields" });
-
+router.get("/users", authenticate, requireRole("ADMIN"), async (_, res) => {
   try {
-    const hashed = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await prisma.user.create({
-      data: { name, email, password: hashed, role, department },
-      select: { id: true, name: true, email: true, role: true },
+    const users = await prisma.user.findMany({
+      select: { id: true, name: true, email: true, role: true, department: true },
+      orderBy: { id: "asc" },
     });
-
-    const token = signToken({ userId: user.id, role: user.role });
-    res.json({ user, token });
-  } catch (err: any) {
-    if (err?.code === "P2002") {
-      return res.status(409).json({ error: "email already exists" });
-    }
-    console.error(err);
-    res.status(500).json({ error: "server error" });
-  }
-});
-
-/**
- * Login
- * POST /api/auth/login
- * body: { email, password }
- */
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: "missing fields" });
-
-  try {
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(401).json({ error: "invalid credentials" });
-
-    const ok = await bcrypt.compare(password, user.password);
-    if (!ok) return res.status(401).json({ error: "invalid credentials" });
-
-    const token = signToken({ userId: user.id, role: user.role });
-    // Do not send password back
-    const safeUser = { id: user.id, name: user.name, email: user.email, role: user.role };
-    res.json({ user: safeUser, token });
+    res.json({ users });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "server error" });
   }
 });
 
-export { router as authRouter };
+/**
+ * PUT /api/admin/users/:id/role
+ * Admin only - change user role
+ */
+router.put("/users/:id/role", authenticate, requireRole("ADMIN"), async (req, res) => {
+  const { id } = req.params;
+  const { role } = req.body;
+
+  if (!["STUDENT", "FACULTY", "ADMIN"].includes(role)) {
+    return res.status(400).json({ error: "Invalid role" });
+  }
+
+  try {
+    const updated = await prisma.user.update({
+      where: { id: Number(id) },
+      data: { role },
+      select: { id: true, name: true, email: true, role: true },
+    });
+    res.json({ updated });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "server error" });
+  }
+});
+
+/**
+ * DELETE /api/admin/users/:id
+ * Admin only - remove user
+ */
+router.delete("/users/:id", authenticate, requireRole("ADMIN"), async (req, res) => {
+  const { id } = req.params;
+  try {
+    await prisma.user.delete({ where: { id: Number(id) } });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "server error" });
+  }
+});
+
+export const authRouter = router;

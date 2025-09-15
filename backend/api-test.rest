@@ -15,7 +15,6 @@ Content-Type: application/json
   "role": "STUDENT"
 }
 
-
 ### Login user
 POST http://localhost:4000/api/auth/login
 Content-Type: application/json
@@ -25,9 +24,9 @@ Content-Type: application/json
   "password": "pass123"
 }
 
-### Create a submission (replace <TOKEN> with your JWT)
+### Create a submission (achievement)
 POST http://localhost:4000/api/achievements
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3ODY5MzU5LCJleHAiOjE3NTg0NzQxNTl9.6q-D-BpxOUWsRy0TkQyJRfowIl5-oScMlwN26IAzhqg
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
 Content-Type: application/json
 
 {
@@ -38,7 +37,63 @@ Content-Type: application/json
   "description": "This is my first project"
 }
 
-
-### Get all achievements (replace <TOKEN> with your JWT)
+### Get all achievements
 GET http://localhost:4000/api/achievements
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3ODY5MzU5LCJleHAiOjE3NTg0NzQxNTl9.6q-D-BpxOUWsRy0TkQyJRfowIl5-oScMlwN26IAzhqg
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+
+
+#####################################################
+### PROJECTS
+#####################################################
+
+### Create a new project
+POST http://localhost:4000/api/projects
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+Content-Type: application/json
+
+{
+  "title": "AI Chatbot",
+  "description": "A chatbot project built using Node and Prisma"
+}
+
+### Get all projects
+GET http://localhost:4000/api/projects
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+
+### Get single project (replace :id)
+GET http://localhost:4000/api/projects/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+
+### Update a project (replace :id)
+PUT http://localhost:4000/api/projects/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+Content-Type: application/json
+
+{
+  "title": "AI Chatbot Updated",
+  "description": "Updated description for chatbot project"
+}
+
+### Delete a project (replace :id)
+DELETE http://localhost:4000/api/projects/2
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+
+
+#####################################################
+### FEEDBACK
+#####################################################
+
+### Create feedback (replace projectId as needed)
+POST http://localhost:4000/api/feedbacks
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY
+Content-Type: application/json
+
+{
+  "projectId": 1,
+  "comments": "Great progress, but consider improving error handling.",
+  "rating": 5
+}
+
+### Get all feedback for a project (replace :projectId)
+GET http://localhost:4000/api/feedbacks/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzU3OTQ1MDU3LCJleHAiOjE3NTg1NDk4NTd9.2hY3RAcltQlkX984hLKHUvBHec-3swMmQt4y8c1wBUY

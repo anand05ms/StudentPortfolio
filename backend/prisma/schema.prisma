@@ -22,16 +22,20 @@ model User {
   department String?
   createdAt  DateTime @default(now())
 
-  // Relations
+  // Existing Relations
   studentProfile       StudentProfile?
-  achievements         Achievement[]            @relation("StudentAchievements") // as Student
-  verifiedAchievements Achievement[]            @relation("FacultyVerifier") // as Faculty
-  verificationLogs     FacultyVerificationLog[] // as Faculty logs
+  achievements         Achievement[]            @relation("StudentAchievements")
+  verifiedAchievements Achievement[]            @relation("FacultyVerifier")
+  verificationLogs     FacultyVerificationLog[]
   mentorshipAsMentee   MentorshipRequest[]      @relation("Mentee")
   mentorshipAsMentor   MentorshipRequest[]      @relation("Mentor")
   connectionsAs1       Connection[]             @relation("Conn1")
   connectionsAs2       Connection[]             @relation("Conn2")
   portfolios           DigitalPortfolio[]
+
+  // 🔥 New Relations
+  projects        Project[]    // Projects created by this user (student)
+  feedbacksGiven  Feedback[]   @relation("TeacherFeedbacks") // Feedbacks given by this faculty
 }
 
 model StudentProfile {
@@ -109,3 +113,30 @@ model DigitalPortfolio {
 
   student User @relation(fields: [studentId], references: [id])
 }
+
+model Project {
+  id        Int       @id @default(autoincrement())
+  title     String
+  description String?
+  githubUrl String?
+  createdAt DateTime  @default(now())
+
+  userId   Int
+  user     User       @relation(fields: [userId], references: [id])
+  feedbacks Feedback[]
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  comments  String
+  rating    Int
+  createdAt DateTime @default(now())
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  teacherId Int
+  teacher   User @relation("TeacherFeedbacks", fields: [teacherId], references: [id])
+}
+
+
