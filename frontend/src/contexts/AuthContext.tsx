@@ -25,6 +25,7 @@ interface AuthContextType {
   login(email: string, password: string): Promise<User>;
   register(data: RegisterData): Promise<User>;
   logout(): void;
+  refreshUser(): Promise<void>;
 }
 
 interface RegisterData {
@@ -44,8 +45,23 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
 
+  // Restore user on mount using token in localStorage
   useEffect(() => {
-    // Optionally fetch user data on mount
+    const restoreUser = async () => {
+      const token = localStorage.getItem("token");
+      if (token) {
+        try {
+          // Call backend to get current user profile
+          const res = await api.get<{ profile: User }>("/profile/me");
+          setUser(res.data.profile);
+        } catch (err) {
+          // Token invalid or expired, clean up
+          localStorage.removeItem("token");
+          setUser(null);
+        }
+      }
+    };
+    restoreUser();
   }, []);
 
   const login = async (email: string, password: string): Promise<User> => {
@@ -70,8 +86,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setUser(null);
   };
 
+  // Manual refresh user info, useful for dashboards refresh button
+  const refreshUser = async (): Promise<void> => {
+    try {
+      const res = await api.get<{ profile: User }>("/profile/me");
+      setUser(res.data.profile);
+    } catch {
+      setUser(null);
+      localStorage.removeItem("token");
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, login, register, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -3,10 +3,6 @@ import {
   Typography,
   Box,
   Paper,
-  List,
-  ListItem,
-  ListItemText,
-  Divider,
   CircularProgress,
   TableContainer,
   Table,
@@ -14,7 +10,10 @@ import {
   TableRow,
   TableCell,
   TableBody,
+  Button,
 } from "@mui/material";
+import { useAuth } from "../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
 interface VerifiedAchievement {
@@ -39,10 +38,15 @@ interface VerifiedProject {
   title: string;
   description?: string;
   createdAt: string;
+  status: string;
   user: {
     id: number;
     name: string;
     email: string;
+  };
+  verifier?: {
+    id: number;
+    name: string;
   };
 }
 
@@ -51,6 +55,8 @@ const AdminDashboard = () => {
   const [projects, setProjects] = useState<VerifiedProject[]>([]);
   const [loadingAchievements, setLoadingAchievements] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(true);
+  const { refreshUser } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchVerifiedAchievements = async () => {
@@ -67,10 +73,12 @@ const AdminDashboard = () => {
     };
     const fetchVerifiedProjects = async () => {
       try {
-        const res = await api.get<{ projects: VerifiedProject[] }>("/projects");
+        const res = await api.get<{ projects: VerifiedProject[] }>(
+          "/projects?status=VERIFIED"
+        );
         setProjects(res.data.projects);
       } catch (err) {
-        console.error("Failed to fetch projects", err);
+        console.error("Failed to fetch verified projects", err);
       } finally {
         setLoadingProjects(false);
       }
@@ -79,10 +87,41 @@ const AdminDashboard = () => {
     fetchVerifiedProjects();
   }, []);
 
+  const handleRefresh = async () => {
+    try {
+      await refreshUser();
+      setLoadingAchievements(true);
+      setLoadingProjects(true);
+
+      const achRes = await api.get<{ achievements: VerifiedAchievement[] }>(
+        "/achievements?status=VERIFIED"
+      );
+      setAchievements(achRes.data.achievements);
+      setLoadingAchievements(false);
+
+      const projRes = await api.get<{ projects: VerifiedProject[] }>(
+        "/projects?status=VERIFIED"
+      );
+      setProjects(projRes.data.projects);
+      setLoadingProjects(false);
+    } catch {
+      localStorage.removeItem("token");
+      navigate("/login");
+    }
+  };
+
   return (
     <Box p={3}>
       <Typography variant="h4" gutterBottom>
         Admin Dashboard
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={handleRefresh}
+          sx={{ ml: 2 }}
+        >
+          Refresh
+        </Button>
       </Typography>
       <Typography mb={3}>
         Monitor users, manage roles, and oversee the platform.
@@ -127,33 +166,41 @@ const AdminDashboard = () => {
       )}
 
       <Typography variant="h6" gutterBottom>
-        Projects
+        Verified Projects
       </Typography>
       {loadingProjects ? (
         <CircularProgress />
       ) : projects.length === 0 ? (
-        <Typography>No projects available.</Typography>
+        <Typography>No verified projects available.</Typography>
       ) : (
-        <List>
-          {projects.map(({ id, title, description, user, createdAt }) => (
-            <Paper key={id} sx={{ p: 2, mb: 2 }}>
-              <ListItem
-                alignItems="flex-start"
-                sx={{ flexDirection: "column", alignItems: "flex-start" }}
-              >
-                <Typography variant="h6">{title}</Typography>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  By: {user.name} ({user.email}) | Created:{" "}
-                  {new Date(createdAt).toLocaleDateString()}
-                </Typography>
-                {description && (
-                  <Typography variant="body1">{description}</Typography>
-                )}
-              </ListItem>
-              <Divider sx={{ mt: 1 }} />
-            </Paper>
-          ))}
-        </List>
+        <TableContainer component={Paper}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Title</TableCell>
+                <TableCell>Description</TableCell>
+                <TableCell>Created At</TableCell>
+                <TableCell>Student</TableCell>
+                <TableCell>Student Email</TableCell>
+                <TableCell>Verified By</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {projects.map((project) => (
+                <TableRow key={project.id}>
+                  <TableCell>{project.title}</TableCell>
+                  <TableCell>{project.description || "N/A"}</TableCell>
+                  <TableCell>
+                    {new Date(project.createdAt).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell>{project.user.name}</TableCell>
+                  <TableCell>{project.user.email}</TableCell>
+                  <TableCell>{project.verifier?.name || "N/A"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
     </Box>
   );
